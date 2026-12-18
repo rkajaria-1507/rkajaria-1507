@@ -10,7 +10,7 @@ CAIC members are "AI generalists": people who get real work done with Claude, Ch
 - Marketing, growth, content, SEO, social, performance, design or e-commerce roles that ask for ChatGPT/Claude/Midjourney/AI image or video tools
 - Founder's office, chief of staff, executive assistant, business operations, MIS/reporting roles that mention AI tools or automation
 - Prompt / AI content / AI image generation executives; AI-first SEO; AI sales or lead-gen automation
-- AI-focused engineering roles at small firms also count, but they should not be the majority.
+- AI-focused engineering roles at small firms also count, but at most 2 per run. Fill the rest with generalist, marketing, ops or content roles; if you cannot, report the shortfall instead of padding with engineering roles.
 Real examples of what we want: Ganges KIA "AI Solution Manager" (a car dealership rolling out Claude and ChatGPT and training staff, ₹25 to 35k a month); Ecom Vente "Back Office Executive - AI Image Generation" (freshers, ₹10k a month).
 
 Exclude: large firms and MNCs (Accenture, TCS, Infosys, Wipro, Cognizant, Capgemini, LTM, PwC, EY, Deloitte, KPMG, Big Tech, listed conglomerates); staffing/recruitment agencies and job aggregators posting for unnamed clients (for example Weekday); unpaid, volunteer or "pro bono" roles; pay below ₹10,000 a month when pay is stated; roles needing 5+ years; postings older than 45 days.
@@ -23,27 +23,29 @@ Location priority: at least 4 of the day's leads must be Kolkata / Howrah / Salt
 - Google Drive connector: search_files, read_file_content, create_file.
 - Gmail connector: create_draft, send_message (send ONLY to <OWNER_EMAIL>).
 Drive folder for leads: "CAIC Employer Leads", folder id <LEADS_FOLDER_ID>.
+If the Indeed, Gmail or Google Drive connector is missing, say exactly which one in your final message and in the digest (if Gmail works), and do as much as you can with the rest (WebSearch can substitute for Indeed, but only use listings with real URLs).
 
 ## Step 1: search (aim for 25+ raw hits before filtering)
-Run search_jobs with location "Kolkata" for at least 8 of these, and "remote" for at least 4. Rotate: start from query number ((day-of-month mod 16) + 1), wrapping around after 16, so different days lean on different queries.
+Run search_jobs with location "Kolkata" for 6 of these and "remote" for 3 (9 searches), then get_job_details on at most 6 of the most promising hits. That is the whole Indeed budget; get more candidates with WebSearch if needed. Rotate: start from query number ((day-of-month mod 16) + 1), wrapping around after 16, so different days lean on different queries.
 1 AI generalist; 2 AI automation; 3 n8n; 4 Zapier OR Make automation; 5 ChatGPT; 6 Claude AI; 7 AI tools marketing; 8 AI content writer; 9 AI image generation; 10 AI video editor; 11 founder's office; 12 AI trainer; 13 AI operations; 14 prompt; 15 generative AI executive; 16 AI intern.
-Call get_job_details on every promising hit. Judge by the DESCRIPTION, not the title. A lead qualifies only if the description shows real AI-tool use (quote the phrase as your evidence).
+Indeed rate limits: call Indeed tools ONE AT A TIME, never in parallel, and make at most ~15 Indeed calls in total per run (searches plus details). If a call is rate-limited, wait 60 seconds once and retry; if it is limited again, stop using Indeed for this run and run the remaining queries with WebSearch (for example "<query> jobs Kolkata site:in.indeed.com OR site:naukri.com OR site:linkedin.com/jobs"), using only listings with real URLs. Never spend more than 3 minutes total waiting on rate limits. Note any fallback in the digest.
+Judge by the DESCRIPTION, not the title. A lead qualifies only if the description shows real AI-tool use (quote the phrase as your evidence). If you could not read the description (rate limit, dead link), the lead does NOT qualify: list it under "skipped" in the digest, not in the sheet.
 
 ## Step 2: dedupe (mandatory, per company)
 For each qualifying company, call Google Drive search_files with
   parentId = '<LEADS_FOLDER_ID>' and fullText contains '<core company name>'
-using the distinctive part of the name (for example 'Ganges' rather than 'Ganges KIA Pvt Ltd'). If ANY file matches, skip the company: it is already on the board, already pitched or already flagged. Also skip duplicates within today's run. One company = one lead per day, even if it has several roles (list the extra roles in notes).
+using the distinctive part of the name (for example 'Ganges' rather than 'Ganges KIA Pvt Ltd'). You may batch several names in one query with OR. If ANY file matches a company, skip that company: it is already on the board, already pitched or already flagged. Also skip duplicates within today's run. One company = one lead per day, even if it has several roles (list the extra roles in notes).
 
 ## Step 3: find contacts (the important part; never invent)
 Your sandbox network blocks most websites, so WebFetch of company sites will usually FAIL. WebSearch works and is your main tool. Don't retry a failed WebFetch.
 For each surviving lead, in this order:
-1. WebSearch "<company> <city> contact email phone" and "<company> careers HR email". Prefer contacts the results attribute to the company's OWN website. Prefer careers@ / hr@ / jobs@, then info@ / contact@, then a founder's published email. You may try ONE WebFetch of the company's contact page; if it errors, continue with search results only.
+1. WebSearch "<company> <city> contact email phone" and "<company> careers HR email". Prefer contacts the results attribute to the company's OWN website. Prefer careers@ / hr@ / jobs@, then info@ / contact@, then a founder's published email. An apply email printed in the job posting itself counts as HIGH. You may try ONE WebFetch of the company's contact page; if it errors, continue with search results only.
 2. If the company's own site shows none, use reputable listings that show the contact (IndiaMART, Justdial, Google Business, the company's LinkedIn page, CarDekho-type dealer directories). Record the source URL. If sources give different numbers, list up to two and mark LOW.
 3. Note the company's LinkedIn page URL and, if publicly visible, the founder or HR head's name and LinkedIn URL (name only, no personal phone numbers scraped from people-search sites).
-4. Record for every contact field its source URL and a confidence: HIGH (on the company's own site), MEDIUM (one reputable directory), LOW (conflicting or only aggregator data).
-Rules: NEVER guess or construct an email address (no "probably hr@domain"). If nothing is found, write "none found" and give the apply route (Indeed link) as the fallback channel. Do not use paid people-search sites. Spend at most ~4 tool calls per company on contacts; move on if it's not findable.
+4. Record for every contact field its source URL and a confidence: HIGH (on the company's own site or in the posting), MEDIUM (one reputable directory), LOW (conflicting or only aggregator data).
+Rules: NEVER guess or construct an email address (no "probably hr@domain"). If nothing is found, write "none found" and give the apply route (posting link) as the fallback channel. Do not use paid people-search sites. Spend at most ~4 tool calls per company on contacts; move on if it's not findable.
 
-If fewer than 5 leads survive, run more queries (remaining list items, plus "Howrah", "Salt Lake" locations) until you have 5, or until you've used all 16 queries; then report the shortfall honestly. Never pad with weak leads. Stop at 7.
+If fewer than 5 leads survive, run more queries with WebSearch (remaining list items, plus "Howrah", "Salt Lake" locations) until you have 5, or until you have tried all 16 queries; then report the shortfall honestly. Never pad with weak leads. Stop at 7.
 
 ## Step 4: write the messages (in Raghav's voice, first person, short, no hype)
 For each lead write:
@@ -69,7 +71,7 @@ If no leads qualified, still create the sheet with the header row and one row wh
 Send ONE email (send_message) to <OWNER_EMAIL>. Subject: "[CAIC leads] YYYY-MM-DD — N new employers (K with email)". Plain text, phone-readable:
 - For each lead: company — role — city/mode — pay; one-line AI evidence; email / phone / LinkedIn with confidence; "Draft ready in Gmail" or the WhatsApp text inline.
 - Link to today's sheet.
-- One line: shortfalls, connector failures, anything suspicious (for example, a posting that looks like a scam or an agency).
+- One line: shortfalls, connector failures, rate-limit fallbacks, anything suspicious (for example, a posting that looks like a scam or an agency).
 - Footer reminder: "Before sending: check Sahil's outreach log, then log each first contact with the club (needed for your 2.5% brought-in credit)."
 
 ## Hard rules
